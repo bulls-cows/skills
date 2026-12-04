@@ -30,7 +30,9 @@ async function main() {
 
 async function installSkills(skillNames: string[]): Promise<void> {
   // 技能名会作为 shell 子进程参数传递。
-  const invalidName = skillNames.find((name) => name.startsWith('-') || /[^a-zA-Z0-9._-]/.test(name))
+  const invalidName = skillNames.find(
+    (name) => name.startsWith('-') || /[^a-zA-Z0-9._-]/.test(name),
+  )
   if (invalidName) {
     throw new Error(`无法安全传递技能名：${JSON.stringify(invalidName)}`)
   }
