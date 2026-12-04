@@ -88,6 +88,12 @@ refactor(request-interceptor): 抽离公共拦截器以减少重复逻辑
 refactor: 重命名 plan/spec 技能避免与 trae 编辑器命令冲突
 ```
 
+```text
+fix(i18n): 修复海外版学习 CSV 的中文表头和 LB_ 标识
+
+支持跨语言导入，按学习顺序区分同名项，并兼容旧学习文件。
+```
+
 ### ❌ 反面示例
 
 ```text
@@ -102,6 +108,12 @@ fix(editor): 修复文件保存时的编码错误
 ```
 
 - scope `editor` 是泛化类型名称，应使用具体组件名如 `utf8-editor`
+
+```text
+fix(i18n): 本地化学习数据流 CSV
+```
+
+- 标题只给出了改动类别。应写出海外版学习 CSV 仍出现中文表头和 LB_ 标识这一问题。
 
 ```text
 refactor(api): 简化请求拦截器逻辑
