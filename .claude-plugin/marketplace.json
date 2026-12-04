@@ -34,6 +34,7 @@
         "./skills/yy-enable-lint",
         "./skills/yy-enable-memory",
         "./skills/yy-generate-speech",
+        "./skills/yy-geo-write",
         "./skills/yy-grill",
         "./skills/yy-handoff",
         "./skills/yy-learn-project",
