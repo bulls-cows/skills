@@ -1,58 +1,53 @@
 import { spawn } from 'child_process'
+import path from 'path'
 import { readSkillIgnore, isSkillIgnored } from '#scripts/skill-ignore'
 import { logError, logInfo, logSuccess, timeStart } from '#scripts/utils'
-import {
-  agents,
-  npxCommand,
-  projectRoot,
-  readSkillNames,
-  removeSkillFromGlobal,
-  skillDirs,
-} from '#scripts/remove-skills'
+import { agents, npxCommand, projectRoot, readSkillNames } from '#scripts/remove-skills'
 
 async function main() {
   const stopTotal = timeStart('整体流程')
-  const skillNames = [...new Set(skillDirs.flatMap((dir) => readSkillNames(dir)))].sort((a, b) =>
+  const ignorePatterns = readSkillIgnore()
+  const skillNames = readSkillNames(path.join(projectRoot, 'skills')).sort((a, b) =>
     a.localeCompare(b),
   )
+  const selectedSkills = skillNames.filter((name) => !isSkillIgnored(name, ignorePatterns))
+  const ignoredSkills = skillNames.filter((name) => !selectedSkills.includes(name))
 
-  const stopInstall = timeStart('安装技能')
-  await installSkills()
-  stopInstall()
-
-  const ignorePatterns = readSkillIgnore()
-  const ignoredSkills = skillNames.filter((name) => isSkillIgnored(name, ignorePatterns))
   if (ignoredSkills.length > 0) {
     logInfo(`忽略技能: ${ignoredSkills.join(', ')}`)
-    const removePromises = ignoredSkills.map((name) =>
-      removeSkillFromGlobal(name).then((result) => {
-        if (result.missing) {
-          logInfo(`跳过未安装的忽略技能: ${result.skillName}`)
-          return result
-        }
-        if (result.success) {
-          logSuccess(`已移除忽略技能: ${result.skillName}`)
-          return result
-        }
-        logError(`移除忽略技能失败: ${result.skillName}`)
-        return result
-      }),
-    )
-    const removeResults = await Promise.all(removePromises)
-    if (removeResults.some((r) => !r.success && !r.missing)) {
-      stopTotal()
-      process.exit(1)
-    }
+  }
+  if (selectedSkills.length === 0) {
+    logInfo('没有需要安装的技能。')
+    stopTotal()
+    return
   }
 
+  const stopInstall = timeStart('安装技能')
+  await installSkills(selectedSkills)
+  stopInstall()
   stopTotal()
 }
 
-async function installSkills(): Promise<void> {
-  const args = ['skills', 'add', projectRoot, '-g', '-y', ...agents.flatMap((a) => ['-a', a])]
+async function installSkills(skillNames: string[]): Promise<void> {
+  // 技能名会作为 shell 子进程参数传递。
+  const invalidName = skillNames.find((name) => name.startsWith('-') || /[^a-zA-Z0-9._-]/.test(name))
+  if (invalidName) {
+    throw new Error(`无法安全传递技能名：${JSON.stringify(invalidName)}`)
+  }
+
+  const args = [
+    'skills',
+    'add',
+    './skills',
+    '-g',
+    '-y',
+    ...agents.flatMap((agent) => ['-a', agent]),
+    '--skill',
+    ...skillNames,
+  ]
 
   return new Promise((resolve, reject) => {
-    const child = spawn(npxCommand, args, { shell: true, stdio: 'inherit' })
+    const child = spawn(npxCommand, args, { cwd: projectRoot, shell: true, stdio: 'inherit' })
 
     child.on('error', (err) => {
       reject(err)
