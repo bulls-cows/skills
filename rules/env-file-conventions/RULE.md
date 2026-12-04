@@ -3,7 +3,7 @@ name: env-file-conventions
 description: 环境变量文件规范：变量值统一使用双引号，并保持解析后的值不变。
 trigger: glob
 alwaysApply: false
-globs: ["**/.env", "**/.env.*"]
+globs: ['**/.env', '**/.env.*']
 ---
 
 # 环境变量文件规范

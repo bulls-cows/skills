@@ -4,7 +4,6 @@ import { logError, logInfo, logSuccess, timeStart } from '#scripts/utils'
 import {
   agents,
   npxCommand,
-  oldSkillNamesToDelete,
   projectRoot,
   readSkillNames,
   removeSkillFromGlobal,
@@ -16,7 +15,6 @@ async function main() {
   const skillNames = [...new Set(skillDirs.flatMap((dir) => readSkillNames(dir)))].sort((a, b) =>
     a.localeCompare(b),
   )
-  skillNames.push(...oldSkillNamesToDelete)
 
   const stopInstall = timeStart('安装技能')
   await installSkills()

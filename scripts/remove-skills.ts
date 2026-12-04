@@ -40,21 +40,7 @@ function readAgentsConfig(): string[] {
 const configuredAgents = readAgentsConfig()
 export const agents = configuredAgents.length > 0 ? configuredAgents : defaultAgents
 const allAgents = [...new Set([...configuredAgents, ...defaultAgents])]
-
-export const oldSkillNamesToDelete = [
-  'yy-frontend-commit',
-  'yy-skills-reverse-analysis',
-  'yy-init',
-  'yy-create-init',
-  'yy-git-commit',
-  'yy-git-commit-directly',
-  'yy-goal',
-  'yy-sync-capability-model',
-  'yy-create-lint',
-  'yy-create-comment',
-  'yy-frontend-rules',
-  'yy-resume',
-]
+const agentArgs = allAgents.flatMap((agent) => ['-a', agent])
 
 export function readSkillNames(dir: string): string[] {
   if (!fs.existsSync(dir)) return []
@@ -83,15 +69,11 @@ interface RemoveResult {
   missing: boolean
 }
 
-export async function removeSkillFromGlobal(skillName: string): Promise<RemoveResult> {
+function runSkills(
+  args: string[],
+): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(
-      npxCommand,
-      ['skills', 'remove', skillName, '-g', '-y', ...allAgents.flatMap((a) => ['-a', a])],
-      {
-        shell: true,
-      },
-    )
+    const child = spawn(npxCommand, ['skills', ...args, ...agentArgs], { shell: true })
 
     let stdout = ''
     let stderr = ''
@@ -102,36 +84,66 @@ export async function removeSkillFromGlobal(skillName: string): Promise<RemoveRe
       stderr += data.toString()
     })
 
-    child.on('error', (err) => {
-      reject(err)
-    })
-
-    child.on('close', (code) => {
-      const output = `${stdout}${stderr}`
-      const missing = isMissingSkill(output)
-
-      if (code === 0) {
-        resolve({ skillName, success: true, output, missing })
-      } else if (missing) {
-        resolve({ skillName, success: true, output, missing })
-      } else {
-        resolve({ skillName, success: false, output, missing })
-      }
-    })
+    child.on('error', reject)
+    child.on('close', (code) => { resolve({ code, stdout, stderr }); })
   })
+}
+
+export async function removeSkillFromGlobal(skillName: string): Promise<RemoveResult> {
+  const { code, stdout, stderr } = await runSkills(['remove', skillName, '-g', '-y'])
+  const output = `${stdout}${stderr}`
+  const missing = isMissingSkill(output)
+
+  return { skillName, success: code === 0 || missing, output, missing }
+}
+
+async function listGlobalSkillNames(): Promise<string[]> {
+  const { code, stdout, stderr } = await runSkills(['list', '-g', '--json'])
+  if (code !== 0) {
+    throw new Error((stderr || stdout).trim() || `skills list 退出码：${String(code)}`)
+  }
+
+  const installedSkills: unknown = JSON.parse(stdout)
+  if (!Array.isArray(installedSkills)) {
+    throw new Error('预期全局技能清单为 JSON 数组。')
+  }
+
+  const skillNames = new Set<string>()
+  for (const skill of installedSkills as unknown[]) {
+    if (
+      !skill ||
+      typeof skill !== 'object' ||
+      !('name' in skill) ||
+      typeof skill.name !== 'string'
+    ) {
+      throw new Error('全局技能清单包含无效的技能名。')
+    }
+    if (!skill.name.startsWith('yy-') || ('status' in skill && skill.status === 'missing')) continue
+
+    // 技能名会作为 shell 子进程参数传递。
+    if (/[^a-zA-Z0-9._-]/.test(skill.name)) {
+      throw new Error(`无法安全传递全局技能名：${JSON.stringify(skill.name)}`)
+    }
+    skillNames.add(skill.name)
+  }
+  return [...skillNames].sort((a, b) => a.localeCompare(b))
 }
 
 export async function removeSkills() {
   const stopTotal = timeStart('整体流程')
-  const skillNames = [...new Set(skillDirs.flatMap((dir) => readSkillNames(dir)))].sort((a, b) =>
-    a.localeCompare(b),
-  )
-
-  // 已删除或重命名的旧技能，确保能从全局卸载
-  skillNames.push(...oldSkillNamesToDelete)
+  let skillNames: string[]
+  try {
+    skillNames = await listGlobalSkillNames()
+  } catch (error) {
+    logError(`查询全局技能失败：${String(error)}`)
+    stopTotal()
+    process.exitCode = 1
+    return
+  }
 
   if (skillNames.length === 0) {
-    logInfo('未找到需要移除的本地技能。')
+    logInfo('未找到需要移除的 yy- 全局技能。')
+    stopTotal()
     return
   }
 
