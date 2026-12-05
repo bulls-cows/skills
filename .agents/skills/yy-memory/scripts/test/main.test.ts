@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync, mkdirSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -13,18 +13,53 @@ test("formatSize returns correct human-readable sizes", () => {
   assert.equal(formatSize(1048576), "1.00MB");
 });
 
-test("getFileInfo returns file info for existing file", () => {
+test("getFileInfo returns file info for existing file", (t) => {
   const tempDir = mkdtempSync(join(tmpdir(), "memory-trim-test-"));
   try {
     const filePath = join(tempDir, "test.md");
+    const writeWallStartMs = Date.now();
+    const writeMonotonicStartMs = performance.now();
     writeFileSync(filePath, "line1\nline2\nline3\n", "utf-8");
+    const writeMonotonicElapsedMs = performance.now() - writeMonotonicStartMs;
+    const writeWallEndMs = Date.now();
 
+    const warn = console.warn;
+    const writeDiagnostic = t.mock.method(console, "warn", (message: string, details: string) => {
+      warn(message, details);
+      warn(
+        "[yy-memory test] Temporary file write timing",
+        JSON.stringify({
+          writeWallStartMs,
+          writeWallEndMs,
+          writeWallElapsedMs: writeWallEndMs - writeWallStartMs,
+          writeMonotonicElapsedMs,
+        }),
+      );
+    });
     const info = getFileInfo(filePath);
+    writeDiagnostic.mock.restore();
     assert.notEqual(info, null);
     assert.equal(info!.name, "test.md");
     assert.equal(info!.lines, 4);
     assert.ok(info!.size > 0);
     assert.ok(info!.daysSinceModified >= 0);
+
+    const future = new Date(Date.now() + 60_000);
+    utimesSync(filePath, future, future);
+    const warnings: { message: string; details: string }[] = [];
+    t.mock.method(console, "warn", (message: string, details: string) => {
+      warnings.push({ message, details });
+    });
+    assert.equal(getFileInfo(filePath)?.daysSinceModified, 0);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0].message, /ahead of the system clock/);
+    const diagnostic = JSON.parse(warnings[0].details);
+    assert.equal(diagnostic.filePath, filePath);
+    assert.ok(Math.abs(diagnostic.mtimeMs - diagnostic.mtimeDateMs) <= 1);
+    assert.equal(diagnostic.deltaMs, diagnostic.wallEndMs - diagnostic.mtimeDateMs);
+    assert.ok(diagnostic.deltaMs < 0);
+    assert.equal(diagnostic.wallElapsedMs, diagnostic.wallEndMs - diagnostic.wallStartMs);
+    assert.ok(diagnostic.monotonicElapsedMs >= 0);
   } finally {
     rmSync(tempDir, { force: true, recursive: true });
   }
