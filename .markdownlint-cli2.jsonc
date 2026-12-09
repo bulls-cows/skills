@@ -3,6 +3,7 @@
   "gitignore": true,
   "ignores": [
     "CLAUDE.md",
+    "skills/yy-android-screen/resources/**",
     "skills/*/scripts/**",
     "skills-internal/*/scripts/**",
     ".agents/skills/*/scripts/**",

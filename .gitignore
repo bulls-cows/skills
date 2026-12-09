@@ -167,6 +167,8 @@ ENV/
 Cargo.lock
 target/
 *.exe
+!/skills/yy-android-screen/resources/scrcpy-win64/adb.exe
+!/skills/yy-android-screen/resources/scrcpy-win64/scrcpy.exe
 *.test
 *.out
 

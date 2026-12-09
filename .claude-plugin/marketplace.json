@@ -14,6 +14,8 @@
       "source": "./",
       "strict": true,
       "skills": [
+        "./skills/yy-android-capture",
+        "./skills/yy-android-screen",
         "./skills/yy-build-epub",
         "./skills/yy-comment",
         "./skills/yy-commit",

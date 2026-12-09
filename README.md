@@ -68,6 +68,8 @@
 
 | 技能                                                                                                                              | 说明                                                 | 安装命令                                                                   |
 | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------- |
+| [yy-android-capture](https://github.com/bulls-cows/skills/blob/main/skills/yy-android-capture/SKILL.md)                           | 采集 Android 真机版本、截图、日志和录屏                   | `npx skills add bulls-cows/skills --skill yy-android-capture`              |
+| [yy-android-screen](https://github.com/bulls-cows/skills/blob/main/skills/yy-android-screen/SKILL.md)                             | 投屏并操作 Android 真机，支持截图与录屏                   | `npx skills add bulls-cows/skills --skill yy-android-screen`               |
 | [yy-anti-distill](https://github.com/bulls-cows/skills/blob/main/skills/yy-anti-distill/SKILL.md)                                 | 反蒸馏清洗 Skill 或知识文档                          | `npx skills add bulls-cows/skills --skill yy-anti-distill`                 |
 | [yy-build-epub](https://github.com/bulls-cows/skills/blob/main/skills/yy-build-epub/SKILL.md)                                     | 将已有书稿构建为 EPUB 与全书预览                     | `npx skills add bulls-cows/skills --skill yy-build-epub`                   |
 | [yy-comment](https://github.com/bulls-cows/skills/blob/main/skills/yy-comment/SKILL.md)                                           | 为代码补充清晰、必要的注释                           | `npx skills add bulls-cows/skills --skill yy-comment`                      |
@@ -119,6 +121,12 @@
 | [yy-wechat-to-markdown](https://github.com/bulls-cows/skills/blob/main/skills/yy-wechat-to-markdown/SKILL.md)                     | 将微信公众号文章转换为 Markdown                      | `npx skills add bulls-cows/skills --skill yy-wechat-to-markdown`           |
 | [yy-write](https://github.com/bulls-cows/skills/blob/main/skills/yy-write/SKILL.md)                                               | 撰写技术文章或经验总结类长文                         | `npx skills add bulls-cows/skills --skill yy-write`                        |
 | [yy-write-project-book](https://github.com/bulls-cows/skills/blob/main/skills/yy-write-project-book/SKILL.md)                     | 按项目源码分章节撰写可续接的书稿                     | `npx skills add bulls-cows/skills --skill yy-write-project-book`           |
+
+需要同时使用真机投屏和故障采集时，可一起安装两个技能，共用随投屏技能安装的 Windows x64 工具包。
+
+```bash
+npx skills add bulls-cows/skills --skill yy-android-screen yy-android-capture
+```
 
 ### 🌐 推荐外部技能
 

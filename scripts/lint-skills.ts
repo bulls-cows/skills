@@ -10,6 +10,8 @@ const skillsDir = path.join(projectRoot, 'skills')
 const skillsInternalDir = path.join(projectRoot, 'skills-internal')
 const agentsSkillsDir = path.join(projectRoot, '.agents', 'skills')
 
+const bundledResources = path.join(skillsDir, 'yy-android-screen', 'resources')
+
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', '.cache'])
 
 function findPackageJsonDirs(root: string): string[] {
@@ -20,6 +22,7 @@ function findPackageJsonDirs(root: string): string[] {
     if (!entry.isDirectory()) continue
     if (SKIP_DIRS.has(entry.name)) continue
     const dirPath = path.join(root, entry.name)
+    if (dirPath === bundledResources) continue
     const pkgPath = path.join(dirPath, 'package.json')
 
     if (fs.existsSync(pkgPath)) {
