@@ -15,7 +15,12 @@
       "strict": true,
       "skills": [
         "./skills/yy-android-capture",
+        "./skills/yy-android-deploy",
+        "./skills/yy-android-doctor",
+        "./skills/yy-android-perf",
+        "./skills/yy-android-port-forward",
         "./skills/yy-android-screen",
+        "./skills/yy-android-test",
         "./skills/yy-build-epub",
         "./skills/yy-comment",
         "./skills/yy-commit",
