@@ -5,7 +5,10 @@ import { logInfo } from '#scripts/utils'
 
 const scriptDir = fileURLToPath(new URL('.', import.meta.url))
 const projectRoot = resolve(scriptDir, '..')
-const bundledResources = join(projectRoot, 'skills', 'yy-android-screen', 'resources')
+const bundledResources = new Set([
+  join(projectRoot, 'skills', 'yy-android-screen', 'resources'),
+  join(projectRoot, 'skills', 'yy-android-explore', 'resources', 'adb-explorer'),
+])
 const checkOnly = process.argv.includes('--check')
 
 const ignoredDirectoryNames = new Set([
@@ -60,7 +63,7 @@ async function convertDirectory(directoryPath: string): Promise<ConvertResult> {
     const targetPath = join(directoryPath, entry.name)
 
     if (entry.isDirectory()) {
-      if (ignoredDirectoryNames.has(entry.name) || targetPath === bundledResources) {
+      if (ignoredDirectoryNames.has(entry.name) || bundledResources.has(targetPath)) {
         continue
       }
 

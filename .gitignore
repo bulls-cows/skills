@@ -93,6 +93,7 @@ backups/
 *.tar.gz
 *.rar
 *.7z
+!/skills/yy-android-explore/resources/adb-explorer/ADB_Explorer_1.1.26120_x64.7z
 
 # ==================== 编辑器、系统与调试 ====================
 # 系统与编辑器

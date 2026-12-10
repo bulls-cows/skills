@@ -17,6 +17,7 @@
         "./skills/yy-android-capture",
         "./skills/yy-android-deploy",
         "./skills/yy-android-doctor",
+        "./skills/yy-android-explore",
         "./skills/yy-android-perf",
         "./skills/yy-android-port-forward",
         "./skills/yy-android-screen",

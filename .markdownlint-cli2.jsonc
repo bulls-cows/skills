@@ -4,6 +4,7 @@
   "ignores": [
     "CLAUDE.md",
     "skills/yy-android-screen/resources/**",
+    "skills/yy-android-explore/resources/adb-explorer/**",
     "skills/*/scripts/**",
     "skills-internal/*/scripts/**",
     ".agents/skills/*/scripts/**",
