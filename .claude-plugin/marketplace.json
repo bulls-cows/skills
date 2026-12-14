@@ -41,6 +41,7 @@
         "./skills/yy-distill",
         "./skills/yy-enable-lint",
         "./skills/yy-enable-memory",
+        "./skills/yy-export-analysis",
         "./skills/yy-generate-speech",
         "./skills/yy-geo-brand",
         "./skills/yy-geo-monitor",
