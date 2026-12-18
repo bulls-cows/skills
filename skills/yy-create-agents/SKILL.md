@@ -109,7 +109,9 @@ description: >
   - **存在**：检查其中是否包含 `AGENTS.LOCAL.md` 条目，若未包含则追加一行 `AGENTS.LOCAL.md`
   - **不存在**：跳过 `.gitignore` 修改
 - 检查目标项目根目录下是否存在 `AGENTS.LOCAL.md` 文件
-  - **不存在**：从 `templates/AGENTS.LOCAL.example.md` 复制内容创建 `AGENTS.LOCAL.md`
+  - **不存在**：请用户单选交互确认方式，等待用户明确选择后，再将对应模板复制为项目根目录下的 `AGENTS.LOCAL.md`
+    1. **内置交互组件优先**：优先使用编辑器或 Agent 内置的交互组件。使用 `templates/AGENTS.LOCAL.builtin.example.md`
+    2. **数字交互优先**：可以通过数字收集用户反馈时，必须使用文本编号格式，禁止使用内置交互组件。使用 `templates/AGENTS.LOCAL.numeric.example.md`
   - **已存在**：跳过，不修改用户现有内容
 
 输出结果：
