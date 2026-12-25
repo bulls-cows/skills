@@ -57,6 +57,30 @@
 | 5   | `:has()` 伪类       | Safari 15.4-15.6 存在严重渲染 Bug，生产环境谨慎使用      | 使用类名切换、JS 判断等方式替代                               |
 | 6   | 用 `<p>` 作界面容器 | 段落只能包含短语内容，限制后续嵌套组件                   | 通用块级容器优先用 `<div>`，行内文本需要包裹时用 `<span>`       |
 
+### 组件嵌套与图文对齐
+
+选择容器时检查组件和插槽最终渲染的 DOM。`<span>` 适合包裹行内文本，可以包含 `<button>`，但不能包含 `<div>`。在允许使用流内容的位置，包裹布局组件、复合交互控件或内容不确定的插槽时，优先使用 `<div>`。改变 CSS 的 `display` 不会改变 HTML 的嵌套规则。
+
+文字与图标并排时，优先在共同父容器上使用 `inline-flex` 或 `flex`，配合 `align-items: center`。需要按内容测量标签宽度时使用 `inline-flex`。避免依赖字体基线或固定像素偏移，防止更换字号或字体后错位。
+
+```html
+<!-- 错误：提示组件的根元素是 div，不能放在 span 内 -->
+<span>标题<div class="help"><button type="button">说明</button></div></span>
+
+<!-- 推荐：让标题和提示组件在同一行居中 -->
+<div class="field-label">
+  标题
+  <div class="help"><button type="button">说明</button></div>
+</div>
+```
+
+```css
+.field-label {
+  display: inline-flex;
+  align-items: center;
+}
+```
+
 ### 区分界面提示与正文段落
 
 操作提示、加载状态、错误信息和空状态等非正文场景尽量避免使用 `<p>`。标题、列表、按钮等有明确语义的内容仍使用对应标签。文章、新闻、博客和富文本中的自然段落适合使用 `<p>`。
