@@ -47,7 +47,10 @@ git status
 git diff
 git diff --staged
 git log --oneline -5
+git rev-parse --verify HEAD
 ```
+
+记录当前分支、HEAD 完整哈希（首次提交前记为无提交）和暂存区差异。遇到索引锁或检查期间状态意外变化，按「并发提交」处理。
 
 **git status 输出解读规则**：
 
@@ -99,7 +102,7 @@ git log --oneline -5
 
 - **选择单个分组**：以选定的分组为提交范围，进入步骤 3
 - **一次性提交全部候选改动**：以全部候选改动为提交范围，进入步骤 3
-- **自动分组提交**：进入循环流程，为每个分组依次执行步骤 3-5，直到所有分组提交完成
+- **自动分组提交**：每组依次执行步骤 3-6，验证通过后以本次提交哈希和核对后的暂存区状态为基准，再处理下一组
 
 **原子性判断标准**：
 
@@ -210,30 +213,34 @@ feat(auth): 添加 JWT 用户认证功能
 
 ### 步骤 5. 执行提交
 
-常规模式获得确认后，或快速模式通过步骤 4 的检查后，按顺序执行。命令失败或暂存文件与本次提交范围不一致时，停止执行并检查原因。
+常规模式获得确认后，或快速模式通过步骤 4 的检查后，按顺序执行。写入前复核分支、HEAD 和暂存区差异。发现非预期变化或锁冲突时，立即暂停并按「并发提交」处理。其他命令失败时停止并检查原因。
 
 ```bash
-# 1. 清空暂存区，重建最终选定的暂存内容；不会修改工作区文件
+# 1. 仅在需要重建暂存区且已获步骤 4 授权时执行。首次提交和并发恢复时跳过
 git reset HEAD
 
 # 2. 按当前完整内容暂存选定的文件，不得根据对话上下文筛除代码块
 git --literal-pathspecs add -A -- <file1> <file2> ...
 
-# 核对暂存文件与本次提交范围一致后，再创建提交
+# 核对暂存文件和内容，确认选定文件没有新的未暂存改动，分支和 HEAD 未变
 git diff --staged --name-status
+git diff --staged
+git --literal-pathspecs diff --exit-code -- <file1> <file2> ...
+# 首次提交前确认分支仍无提交
+git rev-parse --verify HEAD
 
-# 3. 创建提交
+# 3. 仅提交同一份明确的文件清单，重命名须列出新旧路径
 # 默认：title + body
-git commit -m "<title>" -m "<body>"
+git --literal-pathspecs commit --only -m "<title>" -m "<body>" -- <file1> <file2> ...
 
 # 仅 title
-git commit -m "<title>"
+git --literal-pathspecs commit --only -m "<title>" -- <file1> <file2> ...
 ```
 
 **提交命令约束：**
 
 - 提交信息必须使用 `-m` 参数传递，禁止使用 heredoc（`cat <<'EOF'`）、here-string（`@'...'@`）或其他 shell 特定语法
-- 多行提交信息使用多个 `-m` 参数：`git commit -m "<title>" -m "<body line 1>" -m "<body line 2>"`，此写法在 bash、pwsh、zsh 等主流 shell 中均兼容
+- 多行提交信息使用多个 `-m` 参数，如 `-m "<title>" -m "<body line 1>" -m "<body line 2>"`，保留 `--only` 和文件清单
 - 提交信息中的引号与特殊字符处理：优先使用**单引号**包裹 `-m` 参数值（`-m '<title>'`），避免 shell 对 `$`、`` ` ``、`\` 等字符做变量展开或命令替换；若 message 包含单引号，则改用双引号包裹并对 `$`、`` ` ``、`\`、`"` 做反斜杠转义
 - **构造 `git commit` 命令后，确认命令中的每个 `-m` 参数值完整、未被截断，再执行**
 
@@ -244,31 +251,26 @@ git commit -m "<title>"
 
 ### 步骤 6. 验证提交结果
 
-提交后立即验证 commit message 是否完整写入，发现截断立即修复。
+从提交命令输出取得本次提交哈希，禁止直接假定最新 HEAD 就是本次提交。无法确定哈希时按「并发提交」处理。
 
-1. 运行以下命令获取实际提交的 message：
+1. 按哈希核对父提交、提交信息、文件清单和实际差异：
 
    ```bash
-   git log -1 --format="%H%n%s%n%b"
+   git show --format="%H%n%P%n%s%n%b" --name-status <hash>
+   git show --format= --patch <hash>
    ```
 
-2. 将实际 message 与预期 title 和 body 逐字对比：
+2. 父提交、文件或内容与预期不符，或 HEAD 已变化时，先按「并发提交」处理。将实际 message 与预期 title 和 body 逐字对比：
    - 检查 title 是否完整，未在冒号后或其他位置截断
    - 检查 body 是否完整，每行内容是否完整
-3. 若发现截断或不一致，使用 `git commit --amend` 修复：
+3. 仅提交信息有误时，确认分支未变、HEAD 仍为本次提交、暂存区无差异且无并发操作，才可修复。任一条件无法确认时停止并报告：
 
    ```bash
-   git commit --amend -m "<title>" -m "<body line 1>" -m "<body line 2>"
+   git commit --amend --only -m "<title>" -m "<body line 1>" -m "<body line 2>"
    ```
 
-4. 修复后再次运行 `git log -1 --format="%H%n%s%n%b"` 确认 message 完整
+4. 修复后按新哈希重新执行本步骤
 5. 在输出结果中展示最终的 commit message
-
-**验证规则：**
-
-- 必须逐字对比，不能只检查长度或部分内容
-- 发现截断后必须修复，不能跳过
-- 修复后必须再次验证，直到确认完整
 
 ### 步骤 7. 输出结果
 
@@ -309,6 +311,15 @@ git commit -m "<title>"
 - .gitignore 忽略了这些文件
 ```
 
+### 并发提交
+
+常规模式和快速模式均适用。遇到 `index.lock`、`cannot lock ref`、HEAD 或暂存区意外变化时，暂停所有写入。
+
+1. 每次等待 5 秒，再只读复查锁、分支、HEAD、`git --no-optional-locks status --short` 和 `git diff --staged`。连续两次检查状态一致且锁已释放后继续。每组最多重试 3 次，仍不稳定时停止并报告。
+2. 用 `git log --oneline -5` 和 `git reflog -5` 核对期间的提交，必要时按哈希查看差异。分支已切换、同一文件改动归属不清或误提交尚未解决时，停止并报告。若尚未确定提交范围，返回步骤 1。
+3. 尚未创建提交，或已确认其他任务修正了误提交时，转下一项。否则用 `git merge-base --is-ancestor <hash> HEAD` 判断本次提交是否仍在当前分支历史中。若仍在且父提交、文件、内容和完整提交信息均符合预期，直接进入步骤 7。结果不明或不符时停止并报告，禁止重复提交或自动修订。
+4. 跳过已提交的改动，仅处理原清单内剩余的改动。无剩余改动时告知用户并结束。范围或内容变化时重新执行步骤 3-4。更新基准，跳过 `git reset HEAD`，按步骤 5 仅暂存和提交明确列出的文件。提交前用 `git --literal-pathspecs diff --cached --check -- <file1> <file2> ...` 检查选定文件，并确认范围外的暂存内容保持不变。
+
 ### 冲突或未推送的提交
 
 在步骤 1 解析 `git status` 输出时识别以下信号并提醒用户：
@@ -321,6 +332,7 @@ git commit -m "<title>"
 
 **禁止主动执行：**
 
+- 干预并发操作：禁止删除锁文件、覆盖其他任务的暂存内容或修改其他任务的提交
 - 跳过 hook：不使用 `--no-verify` 等标志
 - 强制操作：不使用 `--force` 或 `--amend`（除非用户明确要求，或属于步骤 6 验证流程中的自动修复）
 - 添加署名：不添加 `Co-Authored-By:` 等署名备注
